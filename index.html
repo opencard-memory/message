@@ -49,7 +49,7 @@
             </div>
             <div class="mt-6 text-center border-t pt-4">
                 <p class="text-xs text-gray-600">계정이 없으신가요? OpenCard One에서 가입할 수 있어요.</p>
-                <a href="https://account.opencard.uk/signup?client_id=message" class="inline-block text-blue-600 font-semibold text-sm hover:underline mt-1">OpenCard One 회원가입</a>
+                <button type="button" id="oneSignupLink" class="inline-block text-blue-600 font-semibold text-sm hover:underline mt-1">OpenCard One 회원가입</button>
             </div>
         </div>
 
@@ -377,6 +377,8 @@
                 notify(friendlyError(e, "로그인하지 못했어요."), "error"); 
             }
         });
+
+        document.getElementById('oneSignupLink').addEventListener('click', () => document.getElementById('oneLoginBtn').click());
 
         // OpenCard One sign-in (PKCE public client: message)
         const b64urlBytes = (buf) => { const b = new Uint8Array(buf); let x = ''; for (let i = 0; i < b.length; i++) x += String.fromCharCode(b[i]); return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
