@@ -38,21 +38,18 @@
                 <p class="text-xs text-gray-500 mt-1">로그인하여 대화를 시작하세요</p>
             </div>
             <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">이메일 계정</label>
-                    <input type="email" id="loginEmail" placeholder="example@email.com" class="w-full p-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <p class="text-xs text-gray-600 leading-relaxed">OpenCard Message는 OpenCard One 계정으로 로그인합니다. 기존 Message 계정도 OpenCard One 로그인 화면에서 이메일을 입력하면 원래 비밀번호로 그대로 로그인할 수 있어요.</p>
+                <button id="oneLoginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition text-sm shadow">OpenCard One로 로그인</button>
+                <div hidden>
+                    <input type="email" id="loginEmail" autocomplete="email">
+                    <input type="password" id="loginPassword" autocomplete="current-password">
+                    <button id="loginBtn">로그인</button>
+                    <button id="showSignupBtn">새 계정 만들기</button>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">비밀번호</label>
-                    <input type="password" id="loginPassword" placeholder="••••••••" class="w-full p-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition text-sm shadow">로그인</button>
-                <div class="flex items-center gap-2 text-[11px] text-gray-400"><span class="flex-1 h-px bg-gray-200"></span><span>또는</span><span class="flex-1 h-px bg-gray-200"></span></div>
-                <button id="oneLoginBtn" class="w-full border border-blue-500 text-blue-600 hover:bg-blue-50 font-semibold py-2.5 rounded-lg transition text-sm">OpenCard One로 로그인</button>
             </div>
             <div class="mt-6 text-center border-t pt-4">
-                <p class="text-xs text-gray-600">계정이 없으신가요?</p>
-                <button id="showSignupBtn" class="text-blue-600 font-semibold text-sm hover:underline mt-1">새 계정 만들기</button>
+                <p class="text-xs text-gray-600">계정이 없으신가요? OpenCard One에서 가입할 수 있어요.</p>
+                <a href="https://account.opencard.uk/signup?client_id=message" class="inline-block text-blue-600 font-semibold text-sm hover:underline mt-1">OpenCard One 회원가입</a>
             </div>
         </div>
 
