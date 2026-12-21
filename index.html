@@ -395,6 +395,8 @@
             } catch (e) { notify('OpenCard One 로그인을 시작하지 못했어요.', 'error'); }
         });
 
+        if (new URLSearchParams(location.search).get('one') === '1') { try { history.replaceState({}, '', location.pathname); } catch (e) {} document.getElementById('oneLoginBtn').click(); }
+
         // Signup Action
         document.getElementById("signupBtn").addEventListener("click", async () => {
             const email = document.getElementById("signupEmail").value.trim();
