@@ -47,6 +47,8 @@
                     <input type="password" id="loginPassword" placeholder="••••••••" class="w-full p-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition text-sm shadow">로그인</button>
+                <div class="flex items-center gap-2 text-[11px] text-gray-400"><span class="flex-1 h-px bg-gray-200"></span><span>또는</span><span class="flex-1 h-px bg-gray-200"></span></div>
+                <button id="oneLoginBtn" class="w-full border border-blue-500 text-blue-600 hover:bg-blue-50 font-semibold py-2.5 rounded-lg transition text-sm">OpenCard One로 로그인</button>
             </div>
             <div class="mt-6 text-center border-t pt-4">
                 <p class="text-xs text-gray-600">계정이 없으신가요?</p>
@@ -114,6 +116,10 @@
                             <p id="myUserEmail" class="text-xs font-semibold truncate text-gray-800"></p>
                             <p id="myUserStatus" class="text-[11px] text-gray-500 truncate italic"></p>
                         </div>
+                        <button id="accountManageBtn" class="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center space-x-2">
+                            <i class="fas fa-user-gear"></i>
+                            <span>계정 관리</span>
+                        </button>
                         <button id="logoutBtn" class="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center space-x-2">
                             <i class="fas fa-sign-out-alt"></i>
                             <span>로그아웃</span>
@@ -222,6 +228,19 @@
             </div>
         </div>
     </template>
+
+    <!-- Account management / One move dialog -->
+    <div id="acctModal" class="fixed inset-0 bg-black/45 z-[80] hidden items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+        <h2 id="acctModalTitle" class="text-lg font-bold text-gray-800 mb-2">계정 관리</h2>
+        <p id="acctModalMsg" class="text-sm text-gray-600 leading-relaxed mb-5 whitespace-pre-line"></p>
+        <div class="flex justify-end gap-2 flex-wrap">
+          <button id="acctModalCancel" class="px-3 py-2 rounded-lg border border-gray-200 text-sm font-semibold text-gray-700">닫기</button>
+          <button id="acctModalProfile" class="px-3 py-2 rounded-lg border border-blue-500 text-blue-600 text-sm font-semibold hidden">프로필 설정 열기</button>
+          <button id="acctModalGo" class="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hidden">이동</button>
+        </div>
+      </div>
+    </div>
 
     <script type="module">
         // Firebase Imports
@@ -362,6 +381,20 @@
             }
         });
 
+        // OpenCard One sign-in (PKCE public client: message)
+        const b64urlBytes = (buf) => { const b = new Uint8Array(buf); let x = ''; for (let i = 0; i < b.length; i++) x += String.fromCharCode(b[i]); return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+        document.getElementById('oneLoginBtn').addEventListener('click', async () => {
+            try {
+                const a = new Uint8Array(32); crypto.getRandomValues(a); const verifier = b64urlBytes(a);
+                const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)); const challenge = b64urlBytes(d);
+                const stA = new Uint8Array(16); crypto.getRandomValues(stA); const st = b64urlBytes(stA);
+                const redirectUri = location.origin + '/oauth/callback';
+                localStorage.setItem('ocone_pkce_' + st, JSON.stringify({ verifier, clientId: 'message', redirectUri }));
+                const q = new URLSearchParams({ response_type:'code', client_id:'message', redirect_uri:redirectUri, scope:'openid email profile services', state:st, code_challenge:challenge, code_challenge_method:'S256' });
+                location.href = 'https://account.opencard.uk/oauth/authorize?' + q.toString();
+            } catch (e) { notify('OpenCard One 로그인을 시작하지 못했어요.', 'error'); }
+        });
+
         // Signup Action
         document.getElementById("signupBtn").addEventListener("click", async () => {
             const email = document.getElementById("signupEmail").value.trim();
@@ -463,8 +496,49 @@
                 catch(error) { notify(friendlyError(error, "로그아웃하지 못했어요."), "error"); }
             });
 
+            document.getElementById('accountManageBtn').addEventListener('click', async (e) => {
+                e.stopPropagation(); dropdown.classList.add('hidden');
+                if (!currentUser) return;
+                let route = null;
+                try {
+                    const r = await fetch('https://account.opencard.uk/api/one/auth/resolve', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ email: currentUser.email }) });
+                    route = await r.json();
+                } catch (err) {}
+                const modal = document.getElementById('acctModal');
+                const title = document.getElementById('acctModalTitle');
+                const msg = document.getElementById('acctModalMsg');
+                const cancel = document.getElementById('acctModalCancel');
+                const profileBtn = document.getElementById('acctModalProfile');
+                const goBtn = document.getElementById('acctModalGo');
+                profileBtn.classList.add('hidden'); goBtn.classList.add('hidden');
+                cancel.textContent = '닫기';
+                if (route && route.source === 'one') {
+                    title.textContent = '계정 관리 이동';
+                    msg.textContent = 'OpenCard One 계정 입니다. One Account 관리 페이지로 이동하시겠습니까?';
+                    cancel.textContent = '취소';
+                    goBtn.classList.remove('hidden');
+                    cancel.onclick = () => modal.classList.add('hidden');
+                    goBtn.onclick = () => { location.href = 'https://account.opencard.uk/manage'; };
+                } else {
+                    title.textContent = '계정 관리';
+                    msg.textContent = (currentUser.email || '') + ' · Message에서 가입한 계정\n이 계정은 Message에서 프로필 사진과 상태 메시지를 관리할 수 있어요.';
+                    profileBtn.classList.remove('hidden');
+                    profileBtn.onclick = () => { modal.classList.add('hidden'); document.getElementById('navProfileBtn').click(); };
+                    cancel.onclick = () => modal.classList.add('hidden');
+                }
+                modal.classList.remove('hidden'); modal.classList.add('flex');
+            });
+
             document.addEventListener('click', () => dropdown.classList.add('hidden'));
         }
+
+        document.getElementById('acctModal').addEventListener('click', (e) => { if (e.target.id === 'acctModal') { e.target.classList.add('hidden'); e.target.classList.remove('flex'); } });
+        try {
+            const q = new URLSearchParams(location.search);
+            if (q.get('email')) document.getElementById('loginEmail').value = q.get('email');
+            if (q.get('one_msg') === 'existing') notify('기존 Message 계정은 Message 이메일·비밀번호로 로그인해 주세요.', 'info');
+            if (q.get('email') || q.get('one_msg')) history.replaceState({}, '', location.pathname);
+        } catch (e) {}
 
         // Chat Feature Implementation
         function setupChat() {
