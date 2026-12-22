@@ -21,9 +21,9 @@ const msg = document.getElementById('msg');
   const j = await res.json().catch(() => null);
   if (!res.ok) throw new Error((j && (j.error_description || j.error)) || ('토큰 교환 실패 (' + res.status + ')'));
   const sl = j.service_login;
-  if (!sl) throw new Error((j && j.service_unavailable) || 'Message 로그인 정보를 받지 못했어요.');
+  if (!sl) throw new Error((j && j.service_unavailable) || 'OpenCard Message 로그인 정보를 받지 못했어요.');
   if (sl.type === 'existing_account') { location.replace('/?one_msg=existing&email=' + encodeURIComponent(sl.email || '')); return; }
-  if (sl.type !== 'firebase_password' || !sl.email || !sl.password) throw new Error(sl.message || 'Message 로그인 정보를 받지 못했어요.');
+  if (sl.type !== 'firebase_password' || !sl.email || !sl.password) throw new Error(sl.message || 'OpenCard Message 로그인 정보를 받지 못했어요.');
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   try { await setPersistence(auth, browserLocalPersistence); } catch (e) {}

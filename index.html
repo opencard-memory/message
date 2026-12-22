@@ -86,7 +86,7 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
                 <p class="text-xs text-gray-500 mt-1">로그인하여 대화를 시작하세요</p>
             </div>
             <div class="space-y-3">
-                <p class="text-xs text-gray-600 leading-relaxed">OpenCard Message는 OpenCard One 계정으로 로그인합니다. 기존 Message 계정도 OpenCard One 로그인 화면에서 이메일을 입력하면 원래 비밀번호로 그대로 로그인할 수 있어요.</p>
+                <p class="text-xs text-gray-600 leading-relaxed">OpenCard Message는 OpenCard One 계정으로 로그인합니다. 기존 OpenCard Message 계정도 OpenCard One 로그인 화면에서 이메일을 입력하면 원래 비밀번호로 그대로 로그인할 수 있어요.</p>
                 <button id="oneLoginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition text-sm shadow">OpenCard One로 로그인</button>
                 <div hidden>
                     <input type="email" id="loginEmail" autocomplete="email">
@@ -572,7 +572,7 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
                     goBtn.onclick = () => { location.href = 'https://account.opencard.uk/manage'; };
                 } else {
                     title.textContent = '계정 관리';
-                    msg.textContent = (currentUser.email || '') + ' · Message에서 가입한 계정\n이 계정은 Message에서 프로필 사진과 상태 메시지를 관리할 수 있어요.';
+                    msg.textContent = (currentUser.email || '') + ' · OpenCard Message에서 가입한 계정\n이 계정은 OpenCard Message에서 프로필 사진과 상태 메시지를 관리할 수 있어요.';
                     profileBtn.classList.remove('hidden');
                     profileBtn.onclick = () => { modal.classList.add('hidden'); document.getElementById('navProfileBtn').click(); };
                     cancel.onclick = () => modal.classList.add('hidden');
@@ -587,7 +587,7 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
         try {
             const q = new URLSearchParams(location.search);
             if (q.get('email')) document.getElementById('loginEmail').value = q.get('email');
-            if (q.get('one_msg') === 'existing') notify('기존 Message 계정은 Message 이메일·비밀번호로 로그인해 주세요.', 'info');
+            if (q.get('one_msg') === 'existing') notify('기존 OpenCard Message 계정은 OpenCard Message 이메일·비밀번호로 로그인해 주세요.', 'info');
             if (q.get('email') || q.get('one_msg')) history.replaceState({}, '', location.pathname);
         } catch (e) {}
 
