@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://message.opencard.uk/sitemap.xml
