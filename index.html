@@ -21,6 +21,34 @@
             30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
             40%, 60% { transform: translate3d(6px, 0, 0); }
         }
+        .chat-back-btn { display: none; }
+        @media (max-width: 768px) {
+            body { padding: 0; align-items: stretch; }
+            #authContainer { margin: 12px auto; }
+            #mainApp { height: 100dvh; max-height: 100dvh; max-width: none; border-radius: 0; border: 0; }
+            #mainApp > header { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+            #mainApp > header h1 { font-size: 15px; letter-spacing: 0; }
+            #mainApp > header .space-x-3 { gap: 8px; }
+            #mainApp > header .space-x-4 { gap: 6px; }
+            #mainApp .nav-btn { padding: 7px 9px; font-size: 11px; min-height: 38px; }
+            #chatView { position: relative; }
+            #chatView > div:first-child { width: 100%; border-right: 0; }
+            #chatView #chatContainer { display: none; width: 100%; min-width: 0; }
+            #chatView.mobile-chat-open > div:first-child { display: none; }
+            #chatView.mobile-chat-open #chatContainer { display: flex; }
+            #chatView .chat-window > div:first-child { padding: 10px; gap: 8px; }
+            #chatView .chat-window .chat-profile-pic { width: 34px; height: 34px; }
+            #chatView .chat-window .chat-friend-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            #chatView .chat-messages { padding: 12px; }
+            #chatView .chat-input { font-size: 16px; }
+            .chat-back-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; color: #4b5563; background: transparent; border: 0; flex-shrink: 0; }
+            #profileView { padding: 16px 12px; }
+        }
+        @media (max-width: 480px) {
+            #mainApp > header h1 { font-size: 14px; }
+            #mainApp .nav-btn { width: 38px; height: 38px; padding: 0; justify-content: center; }
+            #mainApp .nav-btn span { display: none; }
+        }
     </style>
 </head>
 <body class="flex items-center justify-center min-h-screen p-2 md:p-4">
@@ -93,11 +121,11 @@
             
             <div class="flex items-center space-x-4">
                 <div class="flex items-center space-x-2">
-                    <button id="navChatBtn" class="nav-btn bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition">
+                    <button id="navChatBtn" aria-label="메시지" title="메시지" class="nav-btn bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition">
                         <i class="fas fa-paper-plane"></i>
                         <span>메시지</span>
                     </button>
-                    <button id="navProfileBtn" class="nav-btn bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition">
+                    <button id="navProfileBtn" aria-label="프로필 설정" title="프로필 설정" class="nav-btn bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition">
                         <i class="fas fa-user-gear"></i>
                         <span>프로필 설정</span>
                     </button>
@@ -194,7 +222,8 @@
         <div class="chat-window flex flex-col h-full w-full bg-white">
             <!-- Chat Room Header -->
             <div class="p-3 bg-white border-b border-gray-200 flex items-center justify-between shadow-sm">
-                <div class="flex items-center space-x-3">
+                <div class="flex items-center space-x-3 min-w-0">
+                    <button type="button" class="chat-back-btn" aria-label="친구 목록으로 돌아가기" title="친구 목록으로"><i class="fas fa-arrow-left"></i></button>
                     <img class="chat-profile-pic w-10 h-10 rounded-full object-cover border border-gray-200" src="https://via.placeholder.com/40" alt="Friend">
                     <div>
                         <p class="chat-friend-name font-bold text-sm text-gray-800"></p>
@@ -601,6 +630,7 @@
         function openChat(friendUid, friendData) {
             const chatId = [currentUser.uid, friendUid].sort().join('_');
             const chatContainer = document.getElementById('chatContainer');
+            document.getElementById('chatView').classList.add('mobile-chat-open');
             
             chatContainer.innerHTML = ''; // Reset container
 
@@ -619,8 +649,14 @@
                 sendMessage(chatId, "🔔 [대화상대에게 흔들기를 보냈습니다]", true);
             });
 
+            // Back Button (mobile: return to friend list)
+            newChatWindow.querySelector('.chat-back-btn').addEventListener('click', () => {
+                document.getElementById('chatView').classList.remove('mobile-chat-open');
+            });
+
             // Close Chat Button
             newChatWindow.querySelector('.close-chat-btn').addEventListener('click', () => {
+                document.getElementById('chatView').classList.remove('mobile-chat-open');
                 chatContainer.innerHTML = `
                     <div id="noChatSelected" class="flex flex-col items-center justify-center h-full text-gray-400">
                         <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-3">
