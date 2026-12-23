@@ -86,7 +86,7 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
                 <p class="text-xs text-gray-500 mt-1">로그인하여 대화를 시작하세요</p>
             </div>
             <div class="space-y-3">
-                <p class="text-xs text-gray-600 leading-relaxed">OpenCard Message는 OpenCard One 계정으로 로그인합니다. 기존 OpenCard Message 계정도 OpenCard One 로그인 화면에서 이메일을 입력하면 원래 비밀번호로 그대로 로그인할 수 있어요.</p>
+                <p class="text-xs text-gray-600 leading-relaxed">OpenCard Message는 OpenCard One 계정으로 로그인합니다. 아래 버튼을 누르면 OpenCard One 로그인 화면으로 이동해요.</p>
                 <button id="oneLoginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition text-sm shadow">OpenCard One로 로그인</button>
                 <div hidden>
                     <input type="email" id="loginEmail" autocomplete="email">
@@ -290,96 +290,18 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
     </div>
 
     <script type="module">
-        // Firebase Imports
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc, query, where, orderBy, serverTimestamp, updateDoc, arrayUnion, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-
-        // Firebase Configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyCsHoRusN4SNrnGQTq-hb9s0y7ePZ5njUc",
-            authDomain: "windowslivemassage.firebaseapp.com",
-            projectId: "windowslivemassage",
-            storageBucket: "windowslivemassage.appspot.com",
-            messagingSenderId: "613096747595",
-            appId: "1:613096747595:web:924e359a0b477970d2d3ce"
-        };
-        
-        // Initialize Firebase Services
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const storage = getStorage(app);
-
-        // ---- Notifications & friendly Firebase errors ----
-        const ERROR_MESSAGES = {
-            // Auth
-            'auth/invalid-email': '이메일 형식이 올바르지 않아요. 예: example@email.com',
-            'auth/missing-email': '이메일을 입력해 주세요.',
-            'auth/missing-password': '비밀번호를 입력해 주세요.',
-            'auth/user-not-found': '이메일 또는 비밀번호가 올바르지 않아요.',
-            'auth/wrong-password': '이메일 또는 비밀번호가 올바르지 않아요.',
-            'auth/invalid-credential': '이메일 또는 비밀번호가 올바르지 않아요.',
-            'auth/invalid-login-credentials': '이메일 또는 비밀번호가 올바르지 않아요.',
-            'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요.',
-            'auth/weak-password': '비밀번호가 너무 짧거나 쉬워요. 더 길고 복잡하게 만들어 주세요.',
-            'auth/too-many-requests': '시도 횟수가 너무 많아요. 잠시 후 다시 시도해 주세요.',
-            'auth/user-disabled': '사용이 중지된 계정이에요.',
-            'auth/network-request-failed': '네트워크에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.',
-            'auth/operation-not-allowed': '이메일 로그인이 아직 켜져 있지 않아요. Firebase 콘솔의 Authentication에서 이메일/비밀번호를 사용 설정해 주세요.',
-            'auth/requires-recent-login': '보안을 위해 다시 로그인한 뒤 시도해 주세요.',
-            'auth/internal-error': '서버에서 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
-            // Firestore
-            'permission-denied': '이 작업을 할 권한이 없어요. 로그인 상태나 Firestore 보안 규칙을 확인해 주세요.',
-            'unauthenticated': '로그인이 필요해요. 다시 로그인해 주세요.',
-            'unavailable': '서버에 연결할 수 없어요. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.',
-            'deadline-exceeded': '서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.',
-            'not-found': '요청한 데이터를 찾을 수 없어요.',
-            'already-exists': '이미 존재하는 데이터예요.',
-            'resource-exhausted': '사용량 한도를 넘었어요. 잠시 후 다시 시도해 주세요.',
-            'failed-precondition': '이 조회에는 Firestore 색인이 필요해요. 브라우저 콘솔(F12)의 링크로 색인을 만들어 주세요.',
-            'invalid-argument': '잘못된 값이 전달됐어요.',
-            'aborted': '동시에 여러 작업이 겹쳐 중단됐어요. 다시 시도해 주세요.',
-            'cancelled': '작업이 취소됐어요.',
-            'internal': '서버에서 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
-            // Storage
-            'storage/unauthorized': '파일을 올릴 권한이 없어요. Storage 보안 규칙을 확인해 주세요.',
-            'storage/unauthenticated': '로그인이 필요해요. 다시 로그인해 주세요.',
-            'storage/canceled': '파일 업로드가 취소됐어요.',
-            'storage/quota-exceeded': '저장 공간이 가득 찼어요.',
-            'storage/retry-limit-exceeded': '업로드 시간이 너무 오래 걸려 중단됐어요. 네트워크를 확인하고 다시 시도해 주세요.',
-            'storage/object-not-found': '파일을 찾을 수 없어요.',
-            'storage/bucket-not-found': 'Storage 버킷을 찾을 수 없어요. Firebase 설정을 확인해 주세요.',
-            'storage/invalid-checksum': '파일이 올바르게 전송되지 않았어요. 다시 시도해 주세요.'
-        };
-
-        // Turns a Firebase error into a plain Korean sentence. `lead` is an optional first sentence (e.g. "로그인하지 못했어요.").
-        function friendlyError(err, lead = '') {
-            const raw = (err && err.code) ? String(err.code) : '';
-            const code = raw.replace(/^firestore\//, '');
-            let reason = ERROR_MESSAGES[raw] || ERROR_MESSAGES[code];
-            if (!reason) {
-                if (!navigator.onLine) reason = '인터넷에 연결되어 있지 않아요. 연결을 확인해 주세요.';
-                else reason = '알 수 없는 오류가 발생했어요. 잠시 후 다시 시도해 주세요.' + (raw ? ` (오류 코드: ${raw})` : '');
-            }
-            console.error('[OpenCard Message]', lead, err);
-            return lead ? `${lead} ${reason}` : reason;
-        }
+        import { api, loadMe, loginOne, logout } from './msg-api.js';
 
         function notify(message, type = 'info') {
             const host = document.getElementById('toastHost');
             if (!host) return;
-            // Skip duplicates that are already on screen
             for (const el of host.children) { if (el.dataset.msg === message) return; }
-
             const styles = {
                 error: 'bg-red-50 text-red-800 border-red-200',
                 success: 'bg-green-50 text-green-800 border-green-200',
                 info: 'bg-white text-gray-800 border-gray-200'
             };
             const icons = { error: 'fa-circle-exclamation', success: 'fa-circle-check', info: 'fa-circle-info' };
-
             const el = document.createElement('div');
             el.dataset.msg = message;
             el.className = `pointer-events-auto w-full flex items-start gap-2 px-4 py-3 rounded-xl border shadow-lg text-sm ${styles[type] || styles.info}`;
@@ -395,164 +317,109 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
             close.innerHTML = '<i class="fas fa-xmark"></i>';
             el.append(icon, text, close);
             host.appendChild(el);
-
             const remove = () => el.remove();
             close.addEventListener('click', remove);
             setTimeout(remove, type === 'error' ? 7000 : 4000);
         }
+        function friendlyError(err, lead = '') {
+            if (!navigator.onLine) return (lead ? lead + ' ' : '') + '인터넷에 연결되어 있지 않아요. 연결을 확인해 주세요.';
+            const reason = (err && err.message) ? String(err.message) : '알 수 없는 오류가 발생했어요. 잠시 후 다시 시도해 주세요.';
+            console.error('[OpenCard Message]', lead, err);
+            return lead ? `${lead} ${reason}` : reason;
+        }
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
 
-        // Global State
         let currentUser = null;
-        let unsubscribeListeners = [];
+        let uiTimers = [];
+        let activeChat = null; // { chatId, timer, container, lastSig }
 
-        // UI Auth Switching
-        document.getElementById('showSignupBtn').addEventListener('click', () => {
-            document.getElementById('loginBox').classList.add('hidden');
-            document.getElementById('signupBox').classList.remove('hidden');
-        });
-        document.getElementById('backToLoginBtn').addEventListener('click', () => {
-            document.getElementById('signupBox').classList.add('hidden');
-            document.getElementById('loginBox').classList.remove('hidden');
-        });
-
-        // Login Action
-        document.getElementById("loginBtn").addEventListener("click", async () => {
-            const email = document.getElementById("loginEmail").value.trim();
-            const password = document.getElementById("loginPassword").value.trim();
-            if(!email || !password) return notify("이메일과 비밀번호를 모두 입력해 주세요.", "error");
-
-            try { 
-                await signInWithEmailAndPassword(auth, email, password); 
-            } catch(e) { 
-                notify(friendlyError(e, "로그인하지 못했어요."), "error"); 
-            }
-        });
+        function clearUiTimers() {
+            uiTimers.forEach(t => clearInterval(t));
+            uiTimers = [];
+            if (activeChat && activeChat.timer) { clearInterval(activeChat.timer); activeChat.timer = null; }
+        }
 
         document.getElementById('oneSignupLink').addEventListener('click', () => document.getElementById('oneLoginBtn').click());
-
-        // OpenCard One sign-in (PKCE public client: message)
-        const b64urlBytes = (buf) => { const b = new Uint8Array(buf); let x = ''; for (let i = 0; i < b.length; i++) x += String.fromCharCode(b[i]); return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
-        document.getElementById('oneLoginBtn').addEventListener('click', async () => {
-            try {
-                const a = new Uint8Array(32); crypto.getRandomValues(a); const verifier = b64urlBytes(a);
-                const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)); const challenge = b64urlBytes(d);
-                const stA = new Uint8Array(16); crypto.getRandomValues(stA); const st = b64urlBytes(stA);
-                const redirectUri = location.origin + '/oauth/callback';
-                localStorage.setItem('ocone_pkce_' + st, JSON.stringify({ verifier, clientId: 'message', redirectUri }));
-                const q = new URLSearchParams({ response_type:'code', client_id:'message', redirect_uri:redirectUri, scope:'openid email profile services', state:st, code_challenge:challenge, code_challenge_method:'S256' });
-                location.href = 'https://account.opencard.uk/oauth/authorize?' + q.toString();
-            } catch (e) { notify('OpenCard One 로그인을 시작하지 못했어요.', 'error'); }
-        });
-
+        document.getElementById('oneLoginBtn').addEventListener('click', () => { loginOne().catch(() => notify('OpenCard One 로그인을 시작하지 못했어요.', 'error')); });
         if (new URLSearchParams(location.search).get('one') === '1') { try { history.replaceState({}, '', location.pathname); } catch (e) {} document.getElementById('oneLoginBtn').click(); }
+        try {
+            const q = new URLSearchParams(location.search);
+            if (q.get('email')) document.getElementById('loginEmail').value = q.get('email');
+            if (q.get('email') || q.get('one_msg')) history.replaceState({}, '', location.pathname);
+        } catch (e) {}
 
-        // Signup Action
-        document.getElementById("signupBtn").addEventListener("click", async () => {
-            const email = document.getElementById("signupEmail").value.trim();
-            const password = document.getElementById("signupPassword").value.trim();
-            const confirm = document.getElementById("signupConfirm").value.trim();
-            
-            if(!email || !password) return notify("모든 항목을 입력해 주세요.", "error");
-            if(password !== confirm) return notify("비밀번호가 서로 달라요. 다시 확인해 주세요.", "error");
-            
-            try {
-                const cred = await createUserWithEmailAndPassword(auth, email, password);
-                await setDoc(doc(db, "users", cred.user.uid), {
-                    email: email,
-                    profilePicUrl: `https://placehold.co/100/0078d7/ffffff?text=${email.charAt(0).toUpperCase()}`,
-                    friends: [],
-                    personalMessage: '안녕하세요! OpenCard Message입니다.'
-                });
-                notify("회원가입이 완료됐어요. 로그인해 주세요.", "success");
-                document.getElementById('signupBox').classList.add('hidden');
-                document.getElementById('loginBox').classList.remove('hidden');
-            } catch(e) { 
-                notify(friendlyError(e, "회원가입하지 못했어요."), "error"); 
-            }
-        });
+        function showAuth() {
+            currentUser = null;
+            clearUiTimers();
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+        }
+        function showApp(user) {
+            currentUser = user;
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            setupAppUI();
+        }
 
-        // Auth State Observer
-        onAuthStateChanged(auth, user => {
-            const authContainer = document.getElementById('authContainer');
-            const mainApp = document.getElementById('mainApp');
+        (async () => {
+            const user = await loadMe();
+            if (user) showApp(user); else showAuth();
+        })();
 
-            if (user) {
-                currentUser = user;
-                authContainer.classList.add('hidden');
-                mainApp.classList.remove('hidden');
-                setupAppUI(user);
-            } else {
-                currentUser = null;
-                authContainer.classList.remove('hidden');
-                mainApp.classList.add('hidden');
-                unsubscribeAll();
-            }
-        });
+        function renderMyProfile(user) {
+            currentUser = user;
+            document.getElementById('myProfilePic').src = user.profilePicUrl || 'https://placehold.co/100/0078d7/ffffff?text=' + encodeURIComponent((user.email || '?').charAt(0).toUpperCase());
+            document.getElementById('myUserEmail').textContent = user.email || '';
+            document.getElementById('myUserStatus').textContent = user.personalMessage || '상태 메시지 없음';
+            document.getElementById('profileEditPic').src = document.getElementById('myProfilePic').src;
+            document.getElementById('profilePersonalMessage').value = user.personalMessage || '';
+        }
+        async function refreshMe() {
+            try { const j = await api('/api/message/me'); if (j.user) renderMyProfile(j.user); }
+            catch (e) { if (e.status === 401) { logout(); showAuth(); } }
+        }
 
-        function setupAppUI(user) {
+        function setupAppUI() {
             setupNavigation();
             setupProfileDropdown();
             setupChat();
             setupProfileEditing();
-            
-            const userDocRef = doc(db, "users", user.uid);
-            const unsubUser = onSnapshot(userDocRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const userData = docSnap.data();
-                    document.getElementById('myProfilePic').src = userData.profilePicUrl;
-                    document.getElementById('myUserEmail').textContent = userData.email;
-                    document.getElementById('myUserStatus').textContent = userData.personalMessage || '상태 메시지 없음';
-                    
-                    listenForFriends(userData.friends || []);
-                }
-            }, (err) => notify(friendlyError(err, "내 정보를 불러오지 못했어요."), "error"));
-            unsubscribeListeners.push(unsubUser);
+            refreshMe();
+            refreshFriends();
+            uiTimers.push(setInterval(() => { if (currentUser) refreshMe(); }, 10000));
+            uiTimers.push(setInterval(() => { if (currentUser) refreshFriends(); }, 8000));
         }
 
-        function unsubscribeAll() {
-            unsubscribeListeners.forEach(unsub => unsub());
-            unsubscribeListeners = [];
-        }
-
-        // Navigation Management
         function setupNavigation() {
             const navChatBtn = document.getElementById('navChatBtn');
             const navProfileBtn = document.getElementById('navProfileBtn');
             const chatView = document.getElementById('chatView');
             const profileView = document.getElementById('profileView');
-
             navChatBtn.addEventListener('click', () => {
                 chatView.classList.remove('hidden');
                 profileView.classList.add('hidden');
             });
-
             navProfileBtn.addEventListener('click', () => {
                 profileView.classList.remove('hidden');
                 chatView.classList.add('hidden');
             });
         }
 
-        // Profile Dropdown
         function setupProfileDropdown() {
             const trigger = document.getElementById('profileDropdownTrigger');
             const dropdown = document.getElementById('profileDropdown');
-
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dropdown.classList.toggle('hidden');
-            });
-
-            document.getElementById('logoutBtn').addEventListener('click', async () => {
-                try { await signOut(auth); } 
-                catch(error) { notify(friendlyError(error, "로그아웃하지 못했어요."), "error"); }
-            });
-
+            trigger.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('hidden'); });
+            document.getElementById('logoutBtn').addEventListener('click', () => { logout(); showAuth(); });
             document.getElementById('accountManageBtn').addEventListener('click', async (e) => {
                 e.stopPropagation(); dropdown.classList.add('hidden');
                 if (!currentUser) return;
                 let route = null;
                 try {
-                    const r = await fetch('https://account.opencard.uk/api/one/auth/resolve', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ email: currentUser.email }) });
+                    const r = await fetch('https://account.opencard.uk/api/one/auth/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: currentUser.email }) });
                     route = await r.json();
                 } catch (err) {}
                 const modal = document.getElementById('acctModal');
@@ -568,115 +435,89 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
                     msg.textContent = 'OpenCard One 계정 입니다. One Account 관리 페이지로 이동하시겠습니까?';
                     cancel.textContent = '취소';
                     goBtn.classList.remove('hidden');
-                    cancel.onclick = () => modal.classList.add('hidden');
+                    cancel.onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
                     goBtn.onclick = () => { location.href = 'https://account.opencard.uk/manage'; };
                 } else {
                     title.textContent = '계정 관리';
                     msg.textContent = (currentUser.email || '') + ' · OpenCard Message에서 가입한 계정\n이 계정은 OpenCard Message에서 프로필 사진과 상태 메시지를 관리할 수 있어요.';
                     profileBtn.classList.remove('hidden');
-                    profileBtn.onclick = () => { modal.classList.add('hidden'); document.getElementById('navProfileBtn').click(); };
-                    cancel.onclick = () => modal.classList.add('hidden');
+                    profileBtn.onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); document.getElementById('navProfileBtn').click(); };
+                    cancel.onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
                 }
                 modal.classList.remove('hidden'); modal.classList.add('flex');
             });
-
             document.addEventListener('click', () => dropdown.classList.add('hidden'));
         }
-
         document.getElementById('acctModal').addEventListener('click', (e) => { if (e.target.id === 'acctModal') { e.target.classList.add('hidden'); e.target.classList.remove('flex'); } });
-        try {
-            const q = new URLSearchParams(location.search);
-            if (q.get('email')) document.getElementById('loginEmail').value = q.get('email');
-            if (q.get('one_msg') === 'existing') notify('기존 OpenCard Message 계정은 OpenCard Message 이메일·비밀번호로 로그인해 주세요.', 'info');
-            if (q.get('email') || q.get('one_msg')) history.replaceState({}, '', location.pathname);
-        } catch (e) {}
 
-        // Chat Feature Implementation
         function setupChat() {
             document.getElementById('addFriendBtn').addEventListener('click', async () => {
                 const friendEmail = document.getElementById('addFriendEmail').value.trim();
                 if (!friendEmail) return notify("친구의 이메일을 입력해 주세요.", "error");
-                if (friendEmail === currentUser.email) return notify("내 계정은 친구로 추가할 수 없어요.", "error");
-
+                if (currentUser && friendEmail.toLowerCase() === String(currentUser.email || '').toLowerCase()) return notify("내 계정은 친구로 추가할 수 없어요.", "error");
                 try {
-                    const q = query(collection(db, "users"), where("email", "==", friendEmail));
-                    const querySnapshot = await getDocs(q);
-
-                    if (querySnapshot.empty) {
-                        notify("이 이메일로 가입한 사용자를 찾을 수 없어요. 이메일을 다시 확인해 주세요.", "error");
-                    } else {
-                        const friendDoc = querySnapshot.docs[0];
-                        const userDocRef = doc(db, "users", currentUser.uid);
-                        
-                        await updateDoc(userDocRef, { friends: arrayUnion(friendDoc.id) });
-                        await updateDoc(doc(db, "users", friendDoc.id), { friends: arrayUnion(currentUser.uid) });
-                        
-                        notify("친구를 추가했어요!", "success");
-                        document.getElementById('addFriendEmail').value = '';
-                    }
-                } catch(err) {
-                    notify(friendlyError(err, "친구를 추가하지 못했어요."), "error");
-                }
+                    await api('/api/message/friends', { method: 'POST', body: { email: friendEmail } });
+                    notify("친구를 추가했어요!", "success");
+                    document.getElementById('addFriendEmail').value = '';
+                    refreshFriends();
+                } catch (err) { notify(friendlyError(err, "친구를 추가하지 못했어요."), "error"); }
             });
         }
 
-        function listenForFriends(friendIds = []) {
+        async function refreshFriends() {
+            if (!currentUser) return;
+            let friends = [];
+            try { friends = (await api('/api/message/friends')).friends || []; }
+            catch (e) { if (e.status === 401) { logout(); showAuth(); } return; }
             const friendsListEl = document.getElementById('friendsList');
-            if (!friendIds || friendIds.length === 0) {
-                friendsListEl.innerHTML = '<li class="p-3 text-xs text-gray-400 text-center">등록된 친구가 없습니다.</li>';
-                return;
+            friendsListEl.innerHTML = '';
+            if (!friends.length) { friendsListEl.innerHTML = '<li class="p-3 text-xs text-gray-400 text-center">등록된 친구가 없습니다.</li>'; return; }
+            for (const friend of friends) {
+                const friendEl = document.createElement('li');
+                friendEl.className = 'p-2.5 flex items-center space-x-3 cursor-pointer hover:bg-blue-50 rounded-lg transition border border-transparent hover:border-blue-100';
+                friendEl.innerHTML = `
+                    <img src="${escapeHtml(friend.profilePicUrl || '')}" class="w-9 h-9 rounded-full object-cover border border-gray-200">
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-xs text-gray-800 truncate">${escapeHtml(friend.email)}</p>
+                        <p class="text-[11px] text-gray-500 italic truncate">${escapeHtml(friend.personalMessage || '')}</p>
+                    </div>`;
+                friendEl.addEventListener('click', () => openChat(friend.id, friend));
+                friendsListEl.appendChild(friendEl);
             }
+        }
 
-            const q = query(collection(db, "users"), where("__name__", "in", friendIds));
-            const unsubFriends = onSnapshot(q, (snapshot) => {
-                friendsListEl.innerHTML = '';
-                snapshot.forEach(docSnap => {
-                    const friend = docSnap.data();
-                    const friendEl = document.createElement('li');
-                    friendEl.className = 'p-2.5 flex items-center space-x-3 cursor-pointer hover:bg-blue-50 rounded-lg transition border border-transparent hover:border-blue-100';
-                    friendEl.innerHTML = `
-                        <img src="${friend.profilePicUrl}" class="w-9 h-9 rounded-full object-cover border border-gray-200">
-                        <div class="flex-1 min-w-0">
-                            <p class="font-semibold text-xs text-gray-800 truncate">${friend.email}</p>
-                            <p class="text-[11px] text-gray-500 italic truncate">${friend.personalMessage || ''}</p>
-                        </div>`;
-                    friendEl.addEventListener('click', () => openChat(docSnap.id, friend));
-                    friendsListEl.appendChild(friendEl);
-                });
-            }, (err) => notify(friendlyError(err, "친구 목록을 불러오지 못했어요."), "error"));
-            unsubscribeListeners.push(unsubFriends);
+        function stopActiveChat() {
+            if (activeChat && activeChat.timer) { clearInterval(activeChat.timer); activeChat.timer = null; }
+            activeChat = null;
         }
 
         function openChat(friendUid, friendData) {
-            const chatId = [currentUser.uid, friendUid].sort().join('_');
+            if (!currentUser) return;
+            stopActiveChat();
+            const chatId = [currentUser.id, friendUid].sort().join('_');
             const chatContainer = document.getElementById('chatContainer');
             document.getElementById('chatView').classList.add('mobile-chat-open');
-            
-            chatContainer.innerHTML = ''; // Reset container
+            chatContainer.innerHTML = '';
 
             const template = document.getElementById('chatWindowTemplate');
             const newChatWindow = template.content.cloneNode(true).firstElementChild;
             newChatWindow.dataset.chatId = chatId;
             newChatWindow.querySelector('.chat-friend-name').textContent = friendData.email;
-            newChatWindow.querySelector('.chat-profile-pic').src = friendData.profilePicUrl;
+            newChatWindow.querySelector('.chat-profile-pic').src = friendData.profilePicUrl || '';
             newChatWindow.querySelector('.chat-friend-status').textContent = friendData.personalMessage || '상태 메시지 없음';
 
-            // Nudge Feature (대화창 흔들기)
             newChatWindow.querySelector('.nudge-btn').addEventListener('click', () => {
                 const mainApp = document.getElementById('mainApp');
                 mainApp.classList.add('shake');
                 setTimeout(() => mainApp.classList.remove('shake'), 600);
                 sendMessage(chatId, "🔔 [대화상대에게 흔들기를 보냈습니다]", true);
             });
-
-            // Back Button (mobile: return to friend list)
             newChatWindow.querySelector('.chat-back-btn').addEventListener('click', () => {
                 document.getElementById('chatView').classList.remove('mobile-chat-open');
             });
-
-            // Close Chat Button
             newChatWindow.querySelector('.close-chat-btn').addEventListener('click', () => {
                 document.getElementById('chatView').classList.remove('mobile-chat-open');
+                stopActiveChat();
                 chatContainer.innerHTML = `
                     <div id="noChatSelected" class="flex flex-col items-center justify-center h-full text-gray-400">
                         <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-3">
@@ -689,46 +530,43 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
 
             const chatInput = newChatWindow.querySelector('.chat-input');
             const sendBtn = newChatWindow.querySelector('.send-msg-btn');
-
             const handleSend = async () => {
                 const text = chatInput.value.trim();
                 if (!text) return;
                 chatInput.value = '';
                 const ok = await sendMessage(chatId, text);
-                // Put the text back so it isn't lost if sending failed
                 if (!ok && !chatInput.value) chatInput.value = text;
             };
-
             sendBtn.addEventListener('click', handleSend);
             chatInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSend();
-                }
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
             });
 
             const messagesContainer = newChatWindow.querySelector('.chat-messages');
-            const messagesQuery = query(collection(db, `chats/${chatId}/messages`), orderBy("timestamp", "asc"));
-            
-            const unsubMessages = onSnapshot(messagesQuery, (snapshot) => {
-                messagesContainer.innerHTML = '';
-                snapshot.forEach((docSnap) => {
-                    displayMessage(messagesContainer, docSnap.data());
-                });
-            }, (err) => notify(friendlyError(err, "대화 내용을 불러오지 못했어요."), "error"));
-            unsubscribeListeners.push(unsubMessages);
-
             chatContainer.appendChild(newChatWindow);
+            activeChat = { chatId, timer: null, container: messagesContainer, lastSig: '' };
+            refreshMessages();
+            activeChat.timer = setInterval(() => { if (activeChat && activeChat.chatId === chatId) refreshMessages(); }, 3000);
+        }
+
+        async function refreshMessages() {
+            if (!activeChat || !currentUser) return;
+            const { chatId, container } = activeChat;
+            let messages;
+            try { messages = (await api('/api/message/chats/' + encodeURIComponent(chatId) + '/messages')).messages || []; }
+            catch (e) { return; }
+            if (!activeChat || activeChat.chatId !== chatId) return;
+            const sig = JSON.stringify(messages.map(m => [m.id, m.content, m.isNudge]));
+            if (sig === activeChat.lastSig) return;
+            activeChat.lastSig = sig;
+            container.innerHTML = '';
+            messages.forEach(m => displayMessage(container, m));
         }
 
         async function sendMessage(chatId, content, isNudge = false) {
             try {
-                await addDoc(collection(db, `chats/${chatId}/messages`), {
-                    senderId: currentUser.uid,
-                    content: content,
-                    isNudge: isNudge,
-                    timestamp: serverTimestamp()
-                });
+                await api('/api/message/chats/' + encodeURIComponent(chatId) + '/messages', { method: 'POST', body: { content: content, isNudge: isNudge } });
+                if (activeChat && activeChat.chatId === chatId) refreshMessages();
                 return true;
             } catch (err) {
                 notify(friendlyError(err, "메시지를 보내지 못했어요."), "error");
@@ -738,18 +576,16 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
 
         function displayMessage(container, message) {
             const msgEl = document.createElement('div');
-            const isMe = message.senderId === currentUser.uid;
-            
+            const isMe = currentUser && message.senderId === currentUser.id;
             msgEl.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
-
-            if(message.isNudge) {
+            if (message.isNudge) {
                 msgEl.className = 'flex justify-center my-1';
-                msgEl.innerHTML = `<span class="bg-amber-100 text-amber-800 text-[11px] px-3 py-1 rounded-full font-semibold border border-amber-200">${message.content}</span>`;
+                msgEl.innerHTML = `<span class="bg-amber-100 text-amber-800 text-[11px] px-3 py-1 rounded-full font-semibold border border-amber-200">${escapeHtml(message.content)}</span>`;
             } else {
                 msgEl.innerHTML = `
                     <div class="max-w-xs md:max-w-md px-3.5 py-2 rounded-2xl text-xs shadow-sm break-words ${
-                        isMe 
-                            ? 'bg-blue-600 text-white rounded-br-none' 
+                        isMe
+                            ? 'bg-blue-600 text-white rounded-br-none'
                             : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'
                     }">
                         ${escapeHtml(message.content)}
@@ -759,55 +595,36 @@ html.oc-mn-on #toastHost{top:calc(var(--oc-mn-h,0px) + 16px)}
             container.scrollTop = container.scrollHeight;
         }
 
-        // Profile Editing Logic
         function setupProfileEditing() {
-            const unsub = onSnapshot(doc(db, "users", currentUser.uid), (docSnap) => {
-                if (docSnap.exists()) {
-                    const userData = docSnap.data();
-                    document.getElementById('profileEditPic').src = userData.profilePicUrl;
-                    document.getElementById('profilePersonalMessage').value = userData.personalMessage || '';
-                }
-            }, (err) => notify(friendlyError(err, "프로필을 불러오지 못했어요."), "error"));
-            unsubscribeListeners.push(unsub);
-
             document.getElementById('saveProfileBtn').addEventListener('click', async () => {
                 const newPersonalMessage = document.getElementById('profilePersonalMessage').value.trim();
-                const file = document.getElementById('profilePicInput').files[0];
+                const fileInput = document.getElementById('profilePicInput');
+                const file = fileInput.files[0];
                 const btn = document.getElementById('saveProfileBtn');
-                
                 btn.disabled = true;
                 btn.textContent = '저장 중...';
-
                 try {
-                    const userDocRef = doc(db, "users", currentUser.uid);
-                    let downloadURL;
-
                     if (file) {
-                        const storageRef = ref(storage, `profile_pics/${currentUser.uid}`);
-                        await uploadBytes(storageRef, file);
-                        downloadURL = await getDownloadURL(storageRef);
+                        if (file.size > 1.5 * 1024 * 1024) throw new Error('프로필 사진은 1.5MB 이하여야 해요.');
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const fr = new FileReader();
+                            fr.onload = () => resolve(fr.result);
+                            fr.onerror = () => reject(new Error('파일을 읽지 못했어요.'));
+                            fr.readAsDataURL(file);
+                        });
+                        await api('/api/message/uploads/profile', { method: 'POST', body: { dataUrl } });
                     }
-
-                    const updateData = { personalMessage: newPersonalMessage };
-                    if (downloadURL) updateData.profilePicUrl = downloadURL;
-
-                    await updateDoc(userDocRef, updateData);
+                    await api('/api/message/me', { method: 'PATCH', body: { personalMessage: newPersonalMessage } });
                     notify('프로필을 저장했어요.', 'success');
-                    document.getElementById('profilePicInput').value = '';
-                } catch(error) { 
+                    fileInput.value = '';
+                    refreshMe();
+                } catch (error) {
                     notify(friendlyError(error, "프로필을 저장하지 못했어요."), "error");
-                } finally { 
-                    btn.disabled = false; 
-                    btn.textContent = '설정 저장'; 
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = '설정 저장';
                 }
             });
-        }
-
-        // Utility: HTML Escaping
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
         }
     </script>
 <script src="/maint.js" defer></script>

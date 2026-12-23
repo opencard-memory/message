@@ -3,9 +3,6 @@
 <style>body{font-family:'Noto Sans KR',system-ui,sans-serif;background:#eff6ff;color:#162033;display:grid;place-items:center;min-height:100vh;margin:0}.box{background:#fff;border:1px solid #dbe6ff;border-radius:18px;padding:26px;max-width:420px;width:calc(100% - 32px);box-shadow:0 18px 50px rgba(22,32,51,.12);text-align:center}h1{font-size:19px;margin:0 0 10px}p{color:#64708a;font-size:14px;line-height:1.65}.err{color:#a12626}a{color:#2563eb;font-weight:700}</style></head>
 <body><div class="box"><h1>OpenCard One 로그인</h1><p id="msg">로그인 정보를 확인하고 있어요…</p><p><a href="/">OpenCard Message로 돌아가기</a></p></div>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-const firebaseConfig = { apiKey:"AIzaSyCsHoRusN4SNrnGQTq-hb9s0y7ePZ5njUc", authDomain:"windowslivemassage.firebaseapp.com", projectId:"windowslivemassage", storageBucket:"windowslivemassage.appspot.com", messagingSenderId:"613096747595", appId:"1:613096747595:web:924e359a0b477970d2d3ce" };
 const msg = document.getElementById('msg');
 (async () => {
   const q = new URLSearchParams(location.search);
@@ -21,13 +18,8 @@ const msg = document.getElementById('msg');
   const j = await res.json().catch(() => null);
   if (!res.ok) throw new Error((j && (j.error_description || j.error)) || ('토큰 교환 실패 (' + res.status + ')'));
   const sl = j.service_login;
-  if (!sl) throw new Error((j && j.service_unavailable) || 'OpenCard Message 로그인 정보를 받지 못했어요.');
-  if (sl.type === 'existing_account') { location.replace('/?one_msg=existing&email=' + encodeURIComponent(sl.email || '')); return; }
-  if (sl.type !== 'firebase_password' || !sl.email || !sl.password) throw new Error(sl.message || 'OpenCard Message 로그인 정보를 받지 못했어요.');
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  try { await setPersistence(auth, browserLocalPersistence); } catch (e) {}
-  await signInWithEmailAndPassword(auth, sl.email, sl.password);
+  if (!sl || sl.type !== 'opencard_session' || !sl.token) throw new Error((j && j.service_unavailable) || 'OpenCard Message 로그인 세션을 받지 못했어요.');
+  localStorage.setItem('oc_msg_session', sl.token);
   msg.textContent = '로그인했어요. 잠시 후 이동합니다…';
   location.replace('/');
 })().catch(err => { msg.className = 'err'; msg.textContent = (err && err.message) || '로그인하지 못했어요.'; });
